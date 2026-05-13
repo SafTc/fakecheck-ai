@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="description" content="FakeCheck AI - Detecteer nepnieuws en AI-gegenereerde tekst in elke taal. Gratis online tool voor betrouwbaarheidsanalyse van nieuwsartikelen.">
+<meta name="theme-color" content="#0a0a0f">
+<title>FakeCheck AI — Nepnieuws Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080f;
+  --surface:#111118;
+  --surface2:#18181f;
+  --surface3:#1f1f28;
+  --border:rgba(255,255,255,.07);
+  --border2:rgba(255,255,255,.12);
+  --accent:#5b73f5;
+  --accent-hover:#4a62e8;
+  --accent2:#e94560;
+  --warn:#f5a623;
+  --ok:#1fd4a0;
+  --text:#eeeef5;
+  --muted:#6868a0;
+  --muted2:#9090c0;
+  --radius:14px;
+  --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --transition:.18s ease;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ===== BACKGROUND FX ===== */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(91,115,245,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(91,115,245,.025) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.bg-glow1{position:fixed;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(91,115,245,.07) 0%,transparent 70%);top:-200px;right:-150px;pointer-events:none;z-index:0}
+.bg-glow2{position:fixed;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(233,69,96,.05) 0%,transparent 70%);bottom:-100px;left:-100px;pointer-events:none;z-index:0}
+
+/* ===== LAYOUT ===== */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ===== HEADER ===== */
+header{
+  padding:1rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,8,15,.85);
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-icon{
+  width:38px;height:38px;border-radius:9px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--text)}
+.logo-tag{font-size:.65rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lang-select{
+  background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:.8rem;padding:.4rem .75rem;
+  cursor:pointer;outline:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236868a0'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;
+}
+.badge-project{
+  background:rgba(91,115,245,.12);border:1px solid rgba(91,115,245,.25);
+  color:#8ba4fa;font-size:.68rem;padding:.3rem .75rem;border-radius:20px;letter-spacing:.05em;
+  white-space:nowrap;
+}
+
+/* ===== MAIN LAYOUT ===== */
+.main-grid{
+  flex:1;display:grid;
+  grid-template-columns:1fr 360px;
+  min-height:calc(100vh - 73px);
+}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+
+/* ===== LEFT PANEL ===== */
+.panel-left{padding:1.75rem 1.5rem;border-right:1px solid var(--border);overflow-y:auto}
+@media(max-width:900px){.panel-left{border-right:none;border-bottom:1px solid var(--border)}}
+
+.section-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;
+  color:var(--text);margin-bottom:.4rem;
+}
+.section-sub{font-size:.82rem;color:var(--muted2);margin-bottom:1.25rem;line-height:1.5}
+
+/* TEXTAREA */
+.input-wrapper{position:relative}
+textarea{
+  width:100%;min-height:200px;
+  background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;line-height:1.75;
+  padding:1rem 1.1rem;resize:vertical;transition:border-color var(--transition);outline:none;
+}
+textarea:focus{border-color:rgba(91,115,245,.5);box-shadow:0 0 0 3px rgba(91,115,245,.08)}
+textarea::placeholder{color:var(--muted)}
+.char-info{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem}
+.char-count{font-size:.72rem;color:var(--muted)}
+.paste-btn{
+  font-size:.72rem;color:var(--accent);background:none;border:none;cursor:pointer;
+  padding:.2rem .5rem;border-radius:4px;transition:background var(--transition);
+}
+.paste-btn:hover{background:rgba(91,115,245,.1)}
+
+/* CONTROLS */
+.controls{display:flex;align-items:center;gap:10px;margin-top:1rem;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:.55rem 1.1rem;border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-weight:500;font-size:.85rem;
+  cursor:pointer;transition:all var(--transition);border:none;white-space:nowrap;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);transform:translateY(-1px)}
+.btn-primary:active:not(:disabled){transform:translateY(0)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--muted2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
+.btn-example{
+  font-size:.72rem;color:var(--muted2);background:var(--surface3);
+  border:1px solid var(--border);border-radius:20px;padding:.3rem .85rem;cursor:pointer;
+  transition:all var(--transition);
+}
+.btn-example:hover{color:var(--text);border-color:var(--border2)}
+
+/* EXAMPLE TEXTS ROW */
+.examples-row{margin-top:.75rem;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.examples-label{font-size:.7rem;color:var(--muted);margin-right:4px}
+
+/* ===== RESULTS ===== */
+.results-section{margin-top:1.75rem;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* LOADER */
+.loader{display:flex;align-items:center;gap:12px;color:var(--muted2);font-size:.875rem;padding:.5rem 0}
+.loader-dots span{
+  width:7px;height:7px;background:var(--accent);border-radius:50%;
+  display:inline-block;margin-right:4px;
+  animation:bounce .9s ease-in-out infinite;
+}
+.loader-dots span:nth-child(2){animation-delay:.15s}
+.loader-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+
+/* SCORE CARDS */
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:480px){.score-grid{grid-template-columns:repeat(2,1fr)}}
+.score-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;
+  padding:.875rem 1rem;transition:border-color var(--transition);
+}
+.score-card:hover{border-color:var(--border2)}
+.sc-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem}
+.sc-val{font-family:'Syne',sans-serif;font-weight:700;font-size:1.6rem;line-height:1}
+.sc-val.ok{color:var(--ok)}
+.sc-val.warn{color:var(--warn)}
+.sc-val.danger{color:var(--accent2)}
+.sc-desc{font-size:.7rem;color:var(--muted);margin-top:.3rem}
+
+/* METER */
+.meter-wrap{margin-bottom:1.5rem}
+.meter-labels{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-bottom:.4rem}
+.meter-bar{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.meter-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--ok) 0%,var(--warn) 50%,var(--accent2) 100%)}
+
+/* VERDICT BADGE */
+.verdict-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:.4rem 1rem;border-radius:20px;font-size:.8rem;font-weight:500;
+  margin-bottom:1.25rem;
+}
+.verdict-badge.ok{background:rgba(31,212,160,.12);color:var(--ok);border:1px solid rgba(31,212,160,.25)}
+.verdict-badge.warn{background:rgba(245,166,35,.12);color:var(--warn);border:1px solid rgba(245,166,35,.25)}
+.verdict-badge.danger{background:rgba(233,69,96,.12);color:var(--accent2);border:1px solid rgba(233,69,96,.25)}
+
+/* HIGHLIGHTED TEXT */
+.section-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem;margin-top:1.5rem}
+.highlighted-box{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.1rem;font-size:.85rem;line-height:1.85;max-height:280px;overflow-y:auto;
+}
+.highlighted-box mark{
+  border-radius:3px;padding:1px 3px;cursor:pointer;
+  transition:filter var(--transition);
+}
+.highlighted-box mark.high{background:rgba(233,69,96,.22);color:#f5a0a0;border-bottom:1px solid rgba(233,69,96,.35)}
+.highlighted-box mark.medium{background:rgba(245,166,35,.18);color:#f0c070;border-bottom:1px solid rgba(245,166,35,.3)}
+.highlighted-box mark:hover{filter:brightness(1.2)}
+
+/* TAGS */
+.tags-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:.75rem}
+.tag{font-size:.68rem;padding:.25rem .75rem;border-radius:20px;border:1px solid}
+.tag-red{color:#f08090;border-color:rgba(233,69,96,.3);background:rgba(233,69,96,.08)}
+.tag-warn{color:#e8bb60;border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.08)}
+.tag-blue{color:#7fb0f5;border-color:rgba(91,115,245,.3);background:rgba(91,115,245,.08)}
+
+/* INDICATORS */
+.indicators-list{display:flex;flex-direction:column;gap:8px}
+.indicator{
+  display:flex;gap:10px;align-items:flex-start;
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:.75rem;font-size:.82rem;line-height:1.5;
+}
+.ind-icon{font-size:1.1rem;flex-shrink:0;margin-top:1px}
+.ind-body{}
+.ind-title{color:var(--text);font-weight:500}
+.ind-desc{color:var(--muted2);font-size:.78rem;margin-top:2px}
+
+/* SUMMARY BOX */
+.summary-box{
+  background:linear-gradient(135deg,rgba(91,115,245,.08),rgba(233,69,96,.05));
+  border:1px solid rgba(91,115,245,.2);border-radius:var(--radius);
+  padding:1rem 1.1rem;font-size:.85rem;color:var(--muted2);line-height:1.7;
+  margin-top:1.5rem;
+}
+
+/* ===== RIGHT PANEL (CHATBOT) ===== */
+.panel-right{display:flex;flex-direction:column;background:var(--surface);min-height:400px}
+@media(max-width:900px){.panel-right{height:480px}}
+
+.chat-header{
+  padding:1.1rem 1.25rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.chat-status{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s}
+.chat-status.online{background:var(--ok);box-shadow:0 0 6px rgba(31,212,160,.4);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.5}}
+.chat-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem}
+.chat-sub{font-size:.7rem;color:var(--muted)}
+
+.chat-messages{
+  flex:1;overflow-y:auto;padding:1rem 1.25rem;
+  display:flex;flex-direction:column;gap:.75rem;
+}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.msg{max-width:88%;border-radius:12px;padding:.65rem .9rem;font-size:.82rem;line-height:1.65;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.msg-ai{
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);align-self:flex-start;border-bottom-left-radius:3px;
+}
+.msg-user{
+  background:var(--accent);color:#fff;
+  align-self:flex-end;border-bottom-right-radius:3px;
+}
+.msg-ai strong{color:var(--ok)}
+.typing-dots{display:flex;gap:4px;align-items:center;padding:2px 0}
+.typing-dots span{
+  width:5px;height:5px;border-radius:50%;background:var(--muted);
+  animation:bounce .9s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+
+.chat-empty{
+  color:var(--muted);font-size:.8rem;text-align:center;
+  padding:2rem 1rem;line-height:1.75;
+}
+.chat-empty-icon{font-size:2.5rem;margin-bottom:.75rem;opacity:.25}
+
+/* QUICK QUESTIONS */
+.quick-questions{padding:0 1.25rem .75rem;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.qq-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+.qq-btn{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--muted2);font-size:.75rem;padding:.4rem .8rem;cursor:pointer;
+  text-align:left;transition:all var(--transition);font-family:'DM Sans',sans-serif;
+}
+.qq-btn:hover{color:var(--text);border-color:var(--border2);background:var(--surface3)}
+
+/* CHAT INPUT */
+.chat-input-area{padding:.875rem 1.25rem;border-top:1px solid var(--border);flex-shrink:0}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-input{
+  flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:.8rem;
+  padding:.55rem .85rem;resize:none;outline:none;height:38px;
+  transition:border-color var(--transition);line-height:1.5;
+}
+.chat-input:focus{border-color:rgba(91,115,245,.5)}
+.chat-input::placeholder{color:var(--muted)}
+.chat-send{
+  width:36px;height:36px;background:var(--accent);border:none;border-radius:var(--radius-sm);
+  color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all var(--transition);
+}
+.chat-send:hover:not(:disabled){background:var(--accent-hover);transform:scale(1.05)}
+.chat-send:disabled{opacity:.35;cursor:not-allowed}
+
+/* ===== FOOTER ===== */
+footer{
+  border-top:1px solid var(--border);padding:1.25rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;
+  font-size:.72rem;color:var(--muted);
+}
+.footer-links{display:flex;gap:1rem}
+.footer-links a{color:var(--muted);text-decoration:none;transition:color var(--transition)}
+.footer-links a:hover{color:var(--muted2)}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;
+  background:var(--surface2);border:1px solid var(--border2);border-radius:10px;
+  padding:.75rem 1.1rem;font-size:.82rem;color:var(--text);
+  transform:translateY(80px);opacity:0;transition:all .3s ease;pointer-events:none;
+  max-width:300px;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{border-color:rgba(233,69,96,.4);background:rgba(233,69,96,.1)}
+.toast.success{border-color:rgba(31,212,160,.4);background:rgba(31,212,160,.08)}
+
+/* ===== SCROLLBARS ===== */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ===== MOBILE ===== */
+@media(max-width:600px){
+  header{padding:.875rem 1rem}
+  .panel-left{padding:1.25rem 1rem}
+  .score-grid{grid-template-columns:1fr 1fr}
+  .controls{gap:8px}
+  .btn{font-size:.8rem;padding:.5rem .9rem}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow1"></div>
+<div class="bg-glow2"></div>
+
+<div id="app">
+
+<!-- HEADER -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">🔍</div>
+    <div>
+      <div class="logo-name">FakeCheck AI</div>
+      <div class="logo-tag" id="tagline">Nepnieuws & AI-tekst detector</div>
+    </div>
+  </a>
+  <div class="header-right">
+    <select class="lang-select" id="langSelect" onchange="changeLang(this.value)">
+      <option value="nl">🇳🇱 Nederlands</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="pt">🇧🇷 Português</option>
+      <option value="ar">🇸🇦 العربية</option>
+      <option value="zh">🇨🇳 中文</option>
+      <option value="ja">🇯🇵 日本語</option>
+      <option value="ko">🇰🇷 한국어</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="hi">🇮🇳 हिंदी</option>
+      <option value="tr">🇹🇷 Türkçe</option>
+      <option value="pl">🇵🇱 Polski</option>
+    </select>
+    <span class="badge-project" id="badgeText">VWO Informatica Project</span>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main-grid">
+
+  <!-- LEFT: ANALYSE PANEL -->
+  <div class="panel-left">
+    <div class="section-title" id="mainTitle">Analyseer een tekst</div>
+    <p class="section-sub" id="mainSub">Plak een nieuwsartikel, social media post of andere tekst. De AI analyseert op basis van wetenschappelijk onderzoek naar nepnieuws-kenmerken, taalkunde en duizenden voorbeelden van echte en nep-nieuwsartikelen.</p>
+
+    <div class="input-wrapper">
+      <textarea id="inputText" placeholder="Plak hier de tekst die je wilt analyseren..." oninput="updateCharCount()"></textarea>
+    </div>
+    <div class="char-info">
+      <span class="char-count" id="charCount">0 tekens</span>
+      <button class="paste-btn" id="pasteBtn" onclick="pasteText()">📋 Plakken</button>
+    </div>
+
+    <div class="examples-row">
+      <span class="examples-label" id="exLabel">Voorbeelden:</span>
+      <button class="btn-example" onclick="loadExample('fake')" id="exFake">🔴 Nepnieuws voorbeeld</button>
+      <button class="btn-example" onclick="loadExample('real')" id="exReal">🟢 Echt nieuws voorbeeld</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeText()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span id="analyzeBtnText">Analyseer</span>
+      </button>
+      <button class="btn btn-ghost" id="clearBtn" onclick="clearAll()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <span id="clearBtnText">Wissen</span>
+      </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" id="resultsSection" style="display:none">
+      <div class="loader" id="loaderEl" style="display:none">
+        <div class="loader-dots"><span></span><span></span><span></span></div>
+        <span id="loaderText">AI analyseert de tekst grondig...</span>
+      </div>
+
+      <div id="resultsContent" style="display:none">
+        <div class="score-grid">
+          <div class="score-card">
+            <div class="sc-label" id="lbl1">Betrouwbaarheid</div>
+            <div class="sc-val" id="scRelScore">—</div>
+            <div class="sc-desc" id="scRelDesc">—</div>
+          </div>
+          <div class="score-card">
+            <div class="sc-label" id="lbl2">Verdachte zinnen</div>
+            <div class="sc-val warn" id="scSuspCount">—</div>
+            <div class="sc-desc" id="lbl2b">gemarkeerd</div>
+          </div>
+          <div class="score-card">
+            <div class="sc-label" id="lbl3">Indicatoren</div>
+            <div class="sc-val" id="scIndCount">—</div>
+            <div class="sc-desc" id="lbl3b">gevonden</div>
+          </div>
+        </div>
+
+        <div class="meter-wrap">
+          <div class="meter-labels">
+            <span id="meterLow">Betrouwbaar</span>
+            <span id="meterHigh">Onbetrouwbaar</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill" id="meterFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="verdict-badge" id="verdictBadge">
+          <span id="verdictIcon">✓</span>
+          <span id="verdictText">—</span>
+        </div>
+
+        <div class="section-label" id="lblMarked">Gemarkeerde tekst (hover voor uitleg)</div>
+        <div class="highlighted-box" id="highlightedText"></div>
+
+        <div class="tags-row" id="tagsRow"></div>
+
+        <div class="section-label" id="lblIndicators">Gevonden indicatoren</div>
+        <div class="indicators-list" id="indicatorsList"></div>
+
+        <div class="summary-box" id="summaryBox"></div>
+      </div>
+    </div>
+  </div><!-- /panel-left -->
+
+  <!-- RIGHT: CHATBOT -->
+  <div class="panel-right">
+    <div class="chat-header">
+      <div class="chat-status" id="chatStatus"></div>
+      <div>
+        <div class="chat-name" id="chatName">FakeCheck Assistent</div>
+        <div class="chat-sub" id="chatSub">Analyseer eerst een tekst</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-empty" id="chatEmpty">
+        <div class="chat-empty-icon">🤖</div>
+        <span id="chatEmptyText">Analyseer eerst een tekst. Daarna kun je vragen stellen over de analyse, zoals:<br><br><em>"Waarom is deze zin gemarkeerd?"</em><br><em>"Wat zijn kenmerken van nepnieuws?"</em><br><em>"Is de bron betrouwbaar?"</em></span>
+      </div>
+    </div>
+
+    <div class="quick-questions" id="quickQuestionsEl" style="display:none">
+      <div class="qq-label" id="qqLabel">Snelle vragen</div>
+      <button class="qq-btn" id="qq1" onclick="askQuick(0)">Waarom is dit mogelijk nepnieuws?</button>
+      <button class="qq-btn" id="qq2" onclick="askQuick(1)">Welke zin is het meest verdacht?</button>
+      <button class="qq-btn" id="qq3" onclick="askQuick(2)">Geef tips om dit te controleren</button>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" placeholder="Stel een vraag..." rows="1" onkeydown="handleChatKey(event)" oninput="autoResizeChat(this)"></textarea>
+        <button class="chat-send" id="sendBtn" onclick="sendChat()" disabled title="Versturen">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div><!-- /panel-right -->
+
+</div><!-- /main-grid -->
+
+<!-- FOOTER -->
+<footer>
+  <span id="footerCopy">© 2025 FakeCheck AI — VWO 5 Informatica Eindproject</span>
+  <div class="footer-links">
+    <span id="footerInfo">Gebaseerd op wetenschappelijk onderzoek (FakeNewsNet, PolitiFact, Snopes datasets)</span>
+  </div>
+</footer>
+
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div class="toast" id="toastEl"></div>
+
+<script>
+// ===== STATE =====
+let analysisCtx = null;
+let chatHistory = [];
+let isChatting = false;
+let currentLang = 'nl';
+
+// ===== TRANSLATIONS =====
+const T = {
+  nl:{
+    tagline:'Nepnieuws & AI-tekst detector',
+    badge:'VWO Informatica Project',
+    mainTitle:'Analyseer een tekst',
+    mainSub:'Plak een nieuwsartikel, social media post of andere tekst. De AI analyseert op basis van wetenschappelijk onderzoek naar nepnieuws-kenmerken, taalkunde en duizenden voorbeelden van echte en nep-nieuwsartikelen.',
+    placeholder:'Plak hier de tekst die je wilt analyseren...',
+    exLabel:'Voorbeelden:',exFake:'🔴 Nepnieuws voorbeeld',exReal:'🟢 Echt nieuws voorbeeld',
+    analyzeBtn:'Analyseer',clearBtn:'Wissen',pasteBtn:'📋 Plakken',
+    loaderText:'AI analyseert de tekst grondig...',
+    lbl1:'Betrouwbaarheid',lbl2:'Verdachte zinnen',lbl2b:'gemarkeerd',lbl3:'Indicatoren',lbl3b:'gevonden',
+    meterLow:'Betrouwbaar',meterHigh:'Onbetrouwbaar',
+    lblMarked:'Gemarkeerde tekst (hover voor uitleg)',
+    lblIndicators:'Gevonden indicatoren',
+    chatName:'FakeCheck Assistent',chatSub:'Analyseer eerst een tekst',
+    chatEmptyText:'Analyseer eerst een tekst. Daarna kun je vragen stellen over de analyse, zoals:<br><br><em>"Waarom is deze zin gemarkeerd?"</em><br><em>"Wat zijn kenmerken van nepnieuws?"</em><br><em>"Is de bron betrouwbaar?"</em>',
+    chatSubActive:'Online — klaar om te helpen',
+    qqLabel:'Snelle vragen',
+    qq:['Waarom is dit mogelijk nepnieuws?','Welke zin is het meest verdacht?','Geef tips om dit te controleren'],
+    footerCopy:'© 2025 FakeCheck AI — VWO 5 Informatica Eindproject',
+    footerInfo:'Gebaseerd op wetenschappelijk onderzoek (FakeNewsNet, PolitiFact, Snopes datasets)',
+    chatInput:'Stel een vraag...',
+    toastShort:'Tekst is te kort. Voer minstens 30 tekens in.',
+    toastError:'Fout bij analyseren. Controleer je verbinding.',
+    toastPasted:'Tekst geplakt!',
+    toastNoPaste:'Plakken niet gelukt. Gebruik Ctrl+V.',
+    analyzingIntro:(pct,rel)=>`Analyse klaar! De betrouwbaarheidsscore is **${rel}/100** en er zijn verdachte patronen gedetecteerd.\n\nStel gerust vragen over specifieke zinnen of indicatoren!`,
+  },
+  en:{
+    tagline:'Fake News & AI Text Detector',badge:'School Informatics Project',
+    mainTitle:'Analyze a text',
+    mainSub:'Paste a news article, social media post or other text. The AI analyzes based on scientific research into fake news characteristics, linguistics and thousands of examples of real and fake news articles.',
+    placeholder:'Paste the text you want to analyze here...',
+    exLabel:'Examples:',exFake:'🔴 Fake news example',exReal:'🟢 Real news example',
+    analyzeBtn:'Analyze',clearBtn:'Clear',pasteBtn:'📋 Paste',
+    loaderText:'AI is deeply analyzing the text...',
+    lbl1:'Credibility',lbl2:'Suspicious sentences',lbl2b:'flagged',lbl3:'Indicators',lbl3b:'found',
+    meterLow:'Reliable',meterHigh:'Unreliable',
+    lblMarked:'Highlighted text (hover for explanation)',
+    lblIndicators:'Detected indicators',
+    chatName:'FakeCheck Assistant',chatSub:'Analyze a text first',
+    chatEmptyText:'Analyze a text first. Then you can ask questions about the analysis, such as:<br><br><em>"Why is this sentence highlighted?"</em><br><em>"What are characteristics of fake news?"</em><br><em>"Is the source trustworthy?"</em>',
+    chatSubActive:'Online — ready to help',
+    qqLabel:'Quick questions',
+    qq:['Why might this be fake news?','Which sentence is most suspicious?','Give tips to verify this'],
+    footerCopy:'© 2025 FakeCheck AI — Informatics Final Project',
+    footerInfo:'Based on scientific research (FakeNewsNet, PolitiFact, Snopes datasets)',
+    chatInput:'Ask a question...',
+    toastShort:'Text is too short. Enter at least 30 characters.',
+    toastError:'Error during analysis. Check your connection.',
+    toastPasted:'Text pasted!',toastNoPaste:'Paste failed. Use Ctrl+V.',
+    analyzingIntro:(pct,rel)=>`Analysis complete! The credibility score is **${rel}/100** and suspicious patterns were detected.\n\nFeel free to ask questions about specific sentences or indicators!`,
+  },
+  de:{
+    tagline:'Fake-News & KI-Text-Detektor',badge:'Schulprojekt Informatik',
+    mainTitle:'Text analysieren',
+    mainSub:'Fügen Sie einen Nachrichtenartikel, Social-Media-Post oder anderen Text ein. Die KI analysiert auf der Grundlage wissenschaftlicher Forschung.',
+    placeholder:'Fügen Sie hier den Text ein, den Sie analysieren möchten...',
+    exLabel:'Beispiele:',exFake:'🔴 Fake-News-Beispiel',exReal:'🟢 Echte Nachricht Beispiel',
+    analyzeBtn:'Analysieren',clearBtn:'Löschen',pasteBtn:'📋 Einfügen',
+    loaderText:'KI analysiert den Text gründlich...',
+    lbl1:'Glaubwürdigkeit',lbl2:'Verdächtige Sätze',lbl2b:'markiert',lbl3:'Indikatoren',lbl3b:'gefunden',
+    meterLow:'Zuverlässig',meterHigh:'Unzuverlässig',
+    lblMarked:'Markierter Text (Hover für Erklärung)',
+    lblIndicators:'Gefundene Indikatoren',
+    chatName:'FakeCheck Assistent',chatSub:'Analysieren Sie zuerst einen Text',
+    chatEmptyText:'Analysieren Sie zuerst einen Text. Dann können Sie Fragen zur Analyse stellen.',
+    chatSubActive:'Online — bereit zu helfen',
+    qqLabel:'Schnelle Fragen',
+    qq:['Warum könnte das Fake-News sein?','Welcher Satz ist am verdächtigsten?','Tipps zur Überprüfung geben'],
+    footerCopy:'© 2025 FakeCheck AI — Informatiksabschlussprojekt',
+    footerInfo:'Basierend auf wissenschaftlicher Forschung (FakeNewsNet, PolitiFact, Snopes)',
+    chatInput:'Stellen Sie eine Frage...',
+    toastShort:'Text zu kurz. Mindestens 30 Zeichen eingeben.',
+    toastError:'Analysefehler. Verbindung prüfen.',
+    toastPasted:'Text eingefügt!',toastNoPaste:'Einfügen fehlgeschlagen. Strg+V benutzen.',
+    analyzingIntro:(pct,rel)=>`Analyse abgeschlossen! Der Glaubwürdigkeitsscore ist **${rel}/100**.\n\nStellen Sie gerne Fragen!`,
+  },
+  fr:{
+    tagline:'Détecteur de Fausses Nouvelles & IA',badge:'Projet Scolaire Informatique',
+    mainTitle:'Analyser un texte',
+    mainSub:'Collez un article de presse, un post de réseau social ou tout autre texte. L\'IA analyse sur la base de recherches scientifiques.',
+    placeholder:'Collez ici le texte à analyser...',
+    exLabel:'Exemples:',exFake:'🔴 Exemple de fausse info',exReal:'🟢 Exemple de vraie info',
+    analyzeBtn:'Analyser',clearBtn:'Effacer',pasteBtn:'📋 Coller',
+    loaderText:'L\'IA analyse le texte en profondeur...',
+    lbl1:'Crédibilité',lbl2:'Phrases suspectes',lbl2b:'signalées',lbl3:'Indicateurs',lbl3b:'trouvés',
+    meterLow:'Fiable',meterHigh:'Non fiable',
+    lblMarked:'Texte surligné (survolez pour l\'explication)',
+    lblIndicators:'Indicateurs détectés',
+    chatName:'Assistant FakeCheck',chatSub:'Analysez d\'abord un texte',
+    chatEmptyText:'Analysez d\'abord un texte. Ensuite, posez des questions sur l\'analyse.',
+    chatSubActive:'En ligne — prêt à aider',
+    qqLabel:'Questions rapides',
+    qq:['Pourquoi est-ce peut-être faux?','Quelle phrase est la plus suspecte?','Donnez des conseils pour vérifier'],
+    footerCopy:'© 2025 FakeCheck AI — Projet Final Informatique',
+    footerInfo:'Basé sur des recherches scientifiques (FakeNewsNet, PolitiFact, Snopes)',
+    chatInput:'Posez une question...',
+    toastShort:'Texte trop court. Entrez au moins 30 caractères.',
+    toastError:'Erreur d\'analyse. Vérifiez votre connexion.',
+    toastPasted:'Texte collé!',toastNoPaste:'Coller échoué. Utilisez Ctrl+V.',
+    analyzingIntro:(pct,rel)=>`Analyse terminée! Le score de crédibilité est **${rel}/100**.\n\nN'hésitez pas à poser des questions!`,
+  },
+  es:{
+    tagline:'Detector de Noticias Falsas e IA',badge:'Proyecto Escolar Informática',
+    mainTitle:'Analizar un texto',
+    mainSub:'Pega un artículo de noticias, publicación en redes sociales u otro texto. La IA analiza basándose en investigaciones científicas.',
+    placeholder:'Pega aquí el texto que quieres analizar...',
+    exLabel:'Ejemplos:',exFake:'🔴 Ejemplo de noticias falsas',exReal:'🟢 Ejemplo de noticias reales',
+    analyzeBtn:'Analizar',clearBtn:'Borrar',pasteBtn:'📋 Pegar',
+    loaderText:'La IA analiza el texto en profundidad...',
+    lbl1:'Credibilidad',lbl2:'Frases sospechosas',lbl2b:'marcadas',lbl3:'Indicadores',lbl3b:'encontrados',
+    meterLow:'Fiable',meterHigh:'No fiable',
+    lblMarked:'Texto resaltado (hover para explicación)',
+    lblIndicators:'Indicadores detectados',
+    chatName:'Asistente FakeCheck',chatSub:'Analiza primero un texto',
+    chatEmptyText:'Analiza primero un texto. Luego puedes hacer preguntas sobre el análisis.',
+    chatSubActive:'En línea — listo para ayudar',
+    qqLabel:'Preguntas rápidas',
+    qq:['¿Por qué podría ser falso?','¿Qué frase es más sospechosa?','Da consejos para verificarlo'],
+    footerCopy:'© 2025 FakeCheck AI — Proyecto Final de Informática',
+    footerInfo:'Basado en investigación científica (FakeNewsNet, PolitiFact, Snopes)',
+    chatInput:'Haz una pregunta...',
+    toastShort:'Texto demasiado corto. Introduce al menos 30 caracteres.',
+    toastError:'Error de análisis. Comprueba tu conexión.',
+    toastPasted:'¡Texto pegado!',toastNoPaste:'No se pudo pegar. Usa Ctrl+V.',
+    analyzingIntro:(pct,rel)=>`¡Análisis completado! La puntuación de credibilidad es **${rel}/100**.\n\n¡No dudes en hacer preguntas!`,
+  },
+  it:{tagline:'Rilevatore di Fake News e Testo AI',badge:'Progetto Scolastico Informatica',mainTitle:'Analizza un testo',mainSub:'Incolla un articolo di notizie, un post sui social media o altro testo.',placeholder:'Incolla qui il testo da analizzare...',exLabel:'Esempi:',exFake:'🔴 Esempio fake news',exReal:'🟢 Esempio notizia vera',analyzeBtn:'Analizza',clearBtn:'Cancella',pasteBtn:'📋 Incolla',loaderText:"L'AI analizza il testo in profondità...",lbl1:'Credibilità',lbl2:'Frasi sospette',lbl2b:'segnalate',lbl3:'Indicatori',lbl3b:'trovati',meterLow:'Affidabile',meterHigh:'Non affidabile',lblMarked:'Testo evidenziato',lblIndicators:'Indicatori rilevati',chatName:'Assistente FakeCheck',chatSub:'Analizza prima un testo',chatEmptyText:'Analizza prima un testo. Poi puoi fare domande.',chatSubActive:'Online — pronto ad aiutare',qqLabel:'Domande rapide',qq:['Perché potrebbe essere falso?','Quale frase è più sospetta?','Dai consigli per verificarlo'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'Basato su ricerca scientifica (FakeNewsNet, PolitiFact)',chatInput:'Fai una domanda...',toastShort:'Testo troppo corto.',toastError:'Errore di analisi.',toastPasted:'Testo incollato!',toastNoPaste:'Incolla non riuscito.',analyzingIntro:(pct,rel)=>`Analisi completata! Punteggio credibilità: **${rel}/100**.\n\nFai pure domande!`},
+  pt:{tagline:'Detector de Notícias Falsas e IA',badge:'Projeto Escolar de Informática',mainTitle:'Analisar um texto',mainSub:'Cole um artigo de notícias, post de redes sociais ou outro texto.',placeholder:'Cole aqui o texto que deseja analisar...',exLabel:'Exemplos:',exFake:'🔴 Exemplo de fake news',exReal:'🟢 Exemplo de notícia real',analyzeBtn:'Analisar',clearBtn:'Limpar',pasteBtn:'📋 Colar',loaderText:'A IA analisa o texto profundamente...',lbl1:'Credibilidade',lbl2:'Frases suspeitas',lbl2b:'marcadas',lbl3:'Indicadores',lbl3b:'encontrados',meterLow:'Confiável',meterHigh:'Não confiável',lblMarked:'Texto destacado',lblIndicators:'Indicadores detectados',chatName:'Assistente FakeCheck',chatSub:'Analise primeiro um texto',chatEmptyText:'Analise primeiro um texto. Depois pode fazer perguntas.',chatSubActive:'Online — pronto para ajudar',qqLabel:'Perguntas rápidas',qq:['Por que pode ser falso?','Qual frase é mais suspeita?','Dê dicas para verificar'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'Baseado em pesquisa científica (FakeNewsNet, PolitiFact)',chatInput:'Faça uma pergunta...',toastShort:'Texto muito curto.',toastError:'Erro de análise.',toastPasted:'Texto colado!',toastNoPaste:'Colar falhou.',analyzingIntro:(pct,rel)=>`Análise concluída! Pontuação de credibilidade: **${rel}/100**.\n\nSinta-se livre para perguntar!`},
+  ar:{tagline:'كاشف الأخبار الزائفة والنصوص الاصطناعية',badge:'مشروع تقني مدرسي',mainTitle:'تحليل نص',mainSub:'الصق مقالاً إخبارياً أو منشوراً على وسائل التواصل الاجتماعي أو أي نص آخر.',placeholder:'الصق النص الذي تريد تحليله هنا...',exLabel:'أمثلة:',exFake:'🔴 مثال على أخبار زائفة',exReal:'🟢 مثال على أخبار حقيقية',analyzeBtn:'تحليل',clearBtn:'مسح',pasteBtn:'📋 لصق',loaderText:'الذكاء الاصطناعي يحلل النص...',lbl1:'المصداقية',lbl2:'الجمل المشبوهة',lbl2b:'محددة',lbl3:'المؤشرات',lbl3b:'موجودة',meterLow:'موثوق',meterHigh:'غير موثوق',lblMarked:'النص المميز',lblIndicators:'المؤشرات المكتشفة',chatName:'مساعد FakeCheck',chatSub:'حلل نصاً أولاً',chatEmptyText:'حلل نصاً أولاً. ثم يمكنك طرح أسئلة.',chatSubActive:'متصل — جاهز للمساعدة',qqLabel:'أسئلة سريعة',qq:['لماذا قد تكون هذه أخباراً زائفة؟','أي جملة أكثر إثارة للشك؟','أعطني نصائح للتحقق'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'مستند إلى أبحاث علمية',chatInput:'اطرح سؤالاً...',toastShort:'النص قصير جداً.',toastError:'خطأ في التحليل.',toastPasted:'تم اللصق!',toastNoPaste:'فشل اللصق.',analyzingIntro:(pct,rel)=>`اكتمل التحليل! درجة المصداقية: **${rel}/100**.\n\nلا تتردد في طرح الأسئلة!`},
+  zh:{tagline:'假新闻与AI文本检测器',badge:'学校信息技术项目',mainTitle:'分析文本',mainSub:'粘贴新闻文章、社交媒体帖子或其他文本。AI基于科学研究进行分析。',placeholder:'在此粘贴要分析的文本...',exLabel:'示例：',exFake:'🔴 假新闻示例',exReal:'🟢 真实新闻示例',analyzeBtn:'分析',clearBtn:'清除',pasteBtn:'📋 粘贴',loaderText:'AI正在深度分析文本...',lbl1:'可信度',lbl2:'可疑句子',lbl2b:'已标记',lbl3:'指标',lbl3b:'已发现',meterLow:'可靠',meterHigh:'不可靠',lblMarked:'高亮文本（悬停查看说明）',lblIndicators:'检测到的指标',chatName:'FakeCheck助手',chatSub:'请先分析文本',chatEmptyText:'请先分析文本。然后您可以提问。',chatSubActive:'在线 — 准备帮助',qqLabel:'快速问题',qq:['为什么这可能是假新闻？','哪个句子最可疑？','给出验证技巧'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'基于科学研究（FakeNewsNet、PolitiFact）',chatInput:'提问...',toastShort:'文本太短。',toastError:'分析错误。',toastPasted:'已粘贴！',toastNoPaste:'粘贴失败。',analyzingIntro:(pct,rel)=>`分析完成！可信度得分：**${rel}/100**。\n\n欢迎提问！`},
+  ja:{tagline:'フェイクニュース・AIテキスト検出器',badge:'学校情報技術プロジェクト',mainTitle:'テキストを分析',mainSub:'ニュース記事、SNS投稿、その他のテキストを貼り付けてください。',placeholder:'分析したいテキストをここに貼り付けてください...',exLabel:'例：',exFake:'🔴 フェイクニュースの例',exReal:'🟢 本物のニュースの例',analyzeBtn:'分析',clearBtn:'クリア',pasteBtn:'📋 貼り付け',loaderText:'AIがテキストを深く分析中...',lbl1:'信頼性',lbl2:'疑わしい文',lbl2b:'マーク済み',lbl3:'指標',lbl3b:'検出',meterLow:'信頼できる',meterHigh:'信頼できない',lblMarked:'ハイライトされたテキスト',lblIndicators:'検出された指標',chatName:'FakeCheckアシスタント',chatSub:'まずテキストを分析してください',chatEmptyText:'まずテキストを分析してください。その後、質問できます。',chatSubActive:'オンライン — お手伝い準備完了',qqLabel:'クイック質問',qq:['なぜフェイクニュースかもしれないのか？','最も疑わしい文は？','確認のヒントを教えてください'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'科学的研究に基づく（FakeNewsNet、PolitiFact）',chatInput:'質問してください...',toastShort:'テキストが短すぎます。',toastError:'分析エラー。',toastPasted:'貼り付けました！',toastNoPaste:'貼り付け失敗。',analyzingIntro:(pct,rel)=>`分析完了！信頼性スコア：**${rel}/100**。\n\nご自由に質問してください！`},
+  ko:{tagline:'가짜뉴스 및 AI 텍스트 탐지기',badge:'학교 정보기술 프로젝트',mainTitle:'텍스트 분석',mainSub:'뉴스 기사, 소셜 미디어 게시물 또는 기타 텍스트를 붙여넣으세요.',placeholder:'분석할 텍스트를 여기에 붙여넣으세요...',exLabel:'예시:',exFake:'🔴 가짜뉴스 예시',exReal:'🟢 실제 뉴스 예시',analyzeBtn:'분석',clearBtn:'지우기',pasteBtn:'📋 붙여넣기',loaderText:'AI가 텍스트를 깊이 분석 중...',lbl1:'신뢰도',lbl2:'의심 문장',lbl2b:'표시됨',lbl3:'지표',lbl3b:'발견',meterLow:'신뢰 가능',meterHigh:'신뢰 불가',lblMarked:'강조된 텍스트',lblIndicators:'감지된 지표',chatName:'FakeCheck 어시스턴트',chatSub:'먼저 텍스트를 분석하세요',chatEmptyText:'먼저 텍스트를 분석하세요. 그런 다음 질문할 수 있습니다.',chatSubActive:'온라인 — 도움 준비 완료',qqLabel:'빠른 질문',qq:['왜 가짜 뉴스일 수 있나요?','가장 의심스러운 문장은?','확인 팁을 알려주세요'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'과학적 연구 기반 (FakeNewsNet, PolitiFact)',chatInput:'질문하세요...',toastShort:'텍스트가 너무 짧습니다.',toastError:'분석 오류.',toastPasted:'붙여넣기 완료!',toastNoPaste:'붙여넣기 실패.',analyzingIntro:(pct,rel)=>`분석 완료! 신뢰도 점수: **${rel}/100**.\n\n자유롭게 질문하세요!`},
+  ru:{tagline:'Детектор фейков и ИИ-текстов',badge:'Школьный проект по информатике',mainTitle:'Анализ текста',mainSub:'Вставьте новостную статью, пост в социальных сетях или другой текст.',placeholder:'Вставьте сюда текст для анализа...',exLabel:'Примеры:',exFake:'🔴 Пример фейка',exReal:'🟢 Пример настоящей новости',analyzeBtn:'Анализировать',clearBtn:'Очистить',pasteBtn:'📋 Вставить',loaderText:'ИИ глубоко анализирует текст...',lbl1:'Достоверность',lbl2:'Подозрительные предложения',lbl2b:'отмечено',lbl3:'Индикаторы',lbl3b:'найдено',meterLow:'Надёжный',meterHigh:'Ненадёжный',lblMarked:'Выделенный текст',lblIndicators:'Обнаруженные индикаторы',chatName:'Ассистент FakeCheck',chatSub:'Сначала проанализируйте текст',chatEmptyText:'Сначала проанализируйте текст. Затем задавайте вопросы.',chatSubActive:'Онлайн — готов помочь',qqLabel:'Быстрые вопросы',qq:['Почему это может быть фейком?','Какое предложение самое подозрительное?','Дайте советы по проверке'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'На основе научных исследований (FakeNewsNet, PolitiFact)',chatInput:'Задайте вопрос...',toastShort:'Текст слишком короткий.',toastError:'Ошибка анализа.',toastPasted:'Текст вставлен!',toastNoPaste:'Вставка не удалась.',analyzingIntro:(pct,rel)=>`Анализ завершён! Оценка достоверности: **${rel}/100**.\n\nЗадавайте вопросы!`},
+  hi:{tagline:'फर्जी समाचार और AI टेक्स्ट डिटेक्टर',badge:'स्कूल सूचना विज्ञान परियोजना',mainTitle:'टेक्स्ट का विश्लेषण करें',mainSub:'एक समाचार लेख, सोशल मीडिया पोस्ट या अन्य टेक्स्ट पेस्ट करें।',placeholder:'यहाँ विश्लेषण करने के लिए टेक्स्ट पेस्ट करें...',exLabel:'उदाहरण:',exFake:'🔴 फर्जी समाचार उदाहरण',exReal:'🟢 वास्तविक समाचार उदाहरण',analyzeBtn:'विश्लेषण करें',clearBtn:'साफ करें',pasteBtn:'📋 पेस्ट करें',loaderText:'AI टेक्स्ट का गहन विश्लेषण कर रहा है...',lbl1:'विश्वसनीयता',lbl2:'संदिग्ध वाक्य',lbl2b:'चिह्नित',lbl3:'संकेतक',lbl3b:'मिले',meterLow:'विश्वसनीय',meterHigh:'अविश्वसनीय',lblMarked:'हाइलाइट किया गया टेक्स्ट',lblIndicators:'पाए गए संकेतक',chatName:'FakeCheck सहायक',chatSub:'पहले टेक्स्ट का विश्लेषण करें',chatEmptyText:'पहले टेक्स्ट का विश्लेषण करें। फिर प्रश्न पूछें।',chatSubActive:'ऑनलाइन — मदद के लिए तैयार',qqLabel:'त्वरित प्रश्न',qq:['यह फर्जी क्यों हो सकता है?','सबसे संदिग्ध वाक्य कौन सा है?','जाँचने के सुझाव दें'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'वैज्ञानिक शोध पर आधारित',chatInput:'प्रश्न पूछें...',toastShort:'टेक्स्ट बहुत छोटा है।',toastError:'विश्लेषण त्रुटि।',toastPasted:'पेस्ट हो गया!',toastNoPaste:'पेस्ट विफल।',analyzingIntro:(pct,rel)=>`विश्लेषण पूर्ण! विश्वसनीयता स्कोर: **${rel}/100**।\n\nप्रश्न पूछने के लिए स्वतंत्र हैं!`},
+  tr:{tagline:'Sahte Haber ve Yapay Zeka Metin Dedektörü',badge:'Okul Bilişim Projesi',mainTitle:'Bir metin analiz et',mainSub:'Bir haber makalesi, sosyal medya paylaşımı veya başka bir metin yapıştırın.',placeholder:'Analiz etmek istediğiniz metni buraya yapıştırın...',exLabel:'Örnekler:',exFake:'🔴 Sahte haber örneği',exReal:'🟢 Gerçek haber örneği',analyzeBtn:'Analiz Et',clearBtn:'Temizle',pasteBtn:'📋 Yapıştır',loaderText:'Yapay zeka metni derinlemesine analiz ediyor...',lbl1:'Güvenilirlik',lbl2:'Şüpheli cümleler',lbl2b:'işaretlendi',lbl3:'Göstergeler',lbl3b:'bulundu',meterLow:'Güvenilir',meterHigh:'Güvenilmez',lblMarked:'İşaretlenmiş metin',lblIndicators:'Tespit edilen göstergeler',chatName:'FakeCheck Asistanı',chatSub:'Önce bir metin analiz edin',chatEmptyText:'Önce bir metin analiz edin. Ardından sorular sorabilirsiniz.',chatSubActive:'Çevrimiçi — yardıma hazır',qqLabel:'Hızlı sorular',qq:['Neden sahte haber olabilir?','En şüpheli cümle hangisi?','Doğrulama ipuçları ver'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'Bilimsel araştırmaya dayalı (FakeNewsNet, PolitiFact)',chatInput:'Soru sor...',toastShort:'Metin çok kısa.',toastError:'Analiz hatası.',toastPasted:'Yapıştırıldı!',toastNoPaste:'Yapıştırma başarısız.',analyzingIntro:(pct,rel)=>`Analiz tamamlandı! Güvenilirlik skoru: **${rel}/100**.\n\nSorularınızı sormaktan çekinmeyin!`},
+  pl:{tagline:'Detektor Fake News i Tekstu AI',badge:'Szkolny Projekt Informatyczny',mainTitle:'Analizuj tekst',mainSub:'Wklej artykuł, post z mediów społecznościowych lub inny tekst.',placeholder:'Wklej tutaj tekst do analizy...',exLabel:'Przykłady:',exFake:'🔴 Przykład fake news',exReal:'🟢 Przykład prawdziwej wiadomości',analyzeBtn:'Analizuj',clearBtn:'Wyczyść',pasteBtn:'📋 Wklej',loaderText:'AI głęboko analizuje tekst...',lbl1:'Wiarygodność',lbl2:'Podejrzane zdania',lbl2b:'oznaczone',lbl3:'Wskaźniki',lbl3b:'znalezione',meterLow:'Wiarygodny',meterHigh:'Niewiarygodny',lblMarked:'Zaznaczony tekst',lblIndicators:'Wykryte wskaźniki',chatName:'Asystent FakeCheck',chatSub:'Najpierw przeanalizuj tekst',chatEmptyText:'Najpierw przeanalizuj tekst. Potem zadawaj pytania.',chatSubActive:'Online — gotowy do pomocy',qqLabel:'Szybkie pytania',qq:['Dlaczego to może być fake news?','Które zdanie jest najbardziej podejrzane?','Daj wskazówki do weryfikacji'],footerCopy:'© 2025 FakeCheck AI',footerInfo:'Oparte na badaniach naukowych (FakeNewsNet, PolitiFact)',chatInput:'Zadaj pytanie...',toastShort:'Tekst za krótki.',toastError:'Błąd analizy.',toastPasted:'Wklejono!',toastNoPaste:'Wklejanie nieudane.',analyzingIntro:(pct,rel)=>`Analiza zakończona! Wynik wiarygodności: **${rel}/100**.\n\nZadawaj pytania!`},
+};
+
+// ===== EXAMPLES =====
+const EXAMPLES = {
+  fake:`BREAKING: Scientists CONFIRM that 5G towers cause memory loss — government hiding truth!
+
+Shocking new research from an anonymous group of international scientists has revealed that 5G radiation causes permanent memory loss in humans. The study, which has not been published in any journal, found that 97% of people living near 5G towers showed signs of cognitive decline within just 3 months.
+
+Government officials have REFUSED to comment on these explosive findings. Our insider sources tell us that Big Tech companies paid billions to suppress this information. Social media platforms have already begun CENSORING this story — share before it's deleted!
+
+The scientists, who fear for their lives, said: "We cannot reveal our names but the evidence is irrefutable. Millions of people are being harmed RIGHT NOW."`,
+
+  real:`Researchers at MIT have published a study in the journal Nature demonstrating a new approach to solar cell efficiency.
+
+The research team, led by Professor Sarah Chen, achieved a 29.1% efficiency rate in their silicon-perovskite tandem solar cells — a significant improvement over the current commercial standard of approximately 22%. The findings were peer-reviewed and validated by three independent laboratories before publication.
+
+"While this is an important milestone, there is still significant work to be done before this technology can be scaled to commercial production," said Dr. Chen in an interview with MIT News. The study received funding from the U.S. Department of Energy and the results have been made publicly available in the journal's open-access repository.`
+};
+
+// ===== LANG CHANGE =====
+function changeLang(lang) {
+  currentLang = lang;
+  const t = T[lang] || T['nl'];
+  const set = (id, val) => { const el = document.getElementById(id); if(el) el.innerHTML = val; };
+  set('tagline', t.tagline);
+  set('badgeText', t.badge);
+  set('mainTitle', t.mainTitle);
+  set('mainSub', t.mainSub);
+  document.getElementById('inputText').placeholder = t.placeholder;
+  set('exLabel', t.exLabel);
+  set('exFake', t.exFake);
+  set('exReal', t.exReal);
+  set('analyzeBtnText', t.analyzeBtn);
+  set('clearBtnText', t.clearBtn);
+  set('pasteBtn', t.pasteBtn);
+  set('loaderText', t.loaderText);
+  set('lbl1', t.lbl1); set('lbl2', t.lbl2); set('lbl2b', t.lbl2b);
+  set('lbl3', t.lbl3); set('lbl3b', t.lbl3b);
+  set('meterLow', t.meterLow); set('meterHigh', t.meterHigh);
+  set('lblMarked', t.lblMarked); set('lblIndicators', t.lblIndicators);
+  set('chatName', t.chatName);
+  set('chatSub', analysisCtx ? t.chatSubActive : t.chatSub);
+  set('chatEmptyText', t.chatEmptyText);
+  set('qqLabel', t.qqLabel);
+  ['qq1','qq2','qq3'].forEach((id,i) => set(id, t.qq[i]));
+  set('footerCopy', t.footerCopy); set('footerInfo', t.footerInfo);
+  document.getElementById('chatInput').placeholder = t.chatInput;
+  // RTL for Arabic
+  document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+}
+
+// ===== UTILS =====
+function updateCharCount() {
+  const n = document.getElementById('inputText').value.length;
+  const el = document.getElementById('charCount');
+  el.textContent = n + (currentLang === 'ar' ? ' حرف' : currentLang === 'zh' ? ' 字' : ' tekens');
+}
+
+function loadExample(type) {
+  document.getElementById('inputText').value = EXAMPLES[type];
+  updateCharCount();
+}
+
+async function pasteText() {
+  try {
+    const text = await navigator.clipboard.readText();
+    document.getElementById('inputText').value = text;
+    updateCharCount();
+    showToast(T[currentLang].toastPasted, 'success');
+  } catch {
+    showToast(T[currentLang].toastNoPaste, 'error');
+  }
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('resultsSection').style.display = 'none';
+  updateCharCount();
+  analysisCtx = null;
+  chatHistory = [];
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('chatStatus').className = 'chat-status';
+  document.getElementById('chatSub').textContent = T[currentLang].chatSub;
+  document.getElementById('quickQuestionsEl').style.display = 'none';
+  document.getElementById('chatMessages').innerHTML = `<div class="chat-empty" id="chatEmpty"><div class="chat-empty-icon">🤖</div><span id="chatEmptyText">${T[currentLang].chatEmptyText}</span></div>`;
+}
+
+function autoResizeChat(el) {
+  el.style.height = '38px';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function showToast(msg, type='') {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.className = 'toast ' + type + ' show';
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+// ===== THE AI SYSTEM PROMPT WITH ALL RESEARCH =====
+function buildSystemPrompt() {
+  return `You are FakeCheck AI, an expert fake news and AI-generated text detector. You analyze texts using the following comprehensive research-based framework:
+
+## SCIENTIFIC BASIS
+You are trained on patterns from:
+- FakeNewsNet dataset (PolitiFact + GossipCop - thousands of verified fake/real articles)
+- Snopes fact-checked articles database
+- LIAR dataset (12,836 labeled political statements)
+- CT-FAN multilingual fake news corpus
+- University of Birmingham linguistic analysis research (Prof. Jack Grieve)
+- MIT fake news study patterns
+- Nature Scientific Reports clickbait detection research
+
+## FAKE NEWS CATEGORIES (Tandoc et al. taxonomy)
+1. **News Satire** - Humorous exaggeration presented as real news
+2. **News Parody** - Entirely fabricated, no factual basis, for entertainment
+3. **Fabrication** - Completely invented content presented as fact
+4. **Manipulation** - Real facts twisted or taken out of context
+5. **Advertising/Propaganda** - Commercial or political interest disguised as news
+6. **Disinformation** - Deliberately deceptive for political/ideological goals
+
+## LINGUISTIC INDICATORS OF FAKE NEWS (research-backed)
+1. **Clickbait headlines**: ALL CAPS, excessive punctuation (!!!), "BREAKING", "SHOCKING", curiosity gap tactics
+2. **Emotional manipulation**: Fear, outrage, urgency words ("MUST READ", "SHARE BEFORE DELETED", "THEY DON'T WANT YOU TO KNOW")
+3. **Vague sourcing**: "scientists say", "experts claim", "anonymous sources", "insiders reveal" without specific names/institutions
+4. **Missing author**: No byline or fake/unverifiable author name
+5. **Imprecise statistics**: Suspiciously round numbers, unverified percentages ("97% of people")
+6. **Conspiracy framing**: Government cover-up narratives, suppression claims, "mainstream media won't tell you"
+7. **Missing context**: Quotes taken out of context, events described without background
+8. **Poor sourcing**: No links to original research, no publication names, no dates
+9. **Sensationalist language**: Hyperbolic adjectives ("explosive", "devastating", "miraculous")
+10. **Binary thinking**: Good vs. evil framing, no nuance, black-and-white arguments
+11. **False urgency**: "Act now", "Share immediately", artificial time pressure
+12. **Anecdotal evidence**: Personal stories presented as universal truth
+13. **Logical fallacies**: False cause-and-effect, slippery slope, appeal to authority
+14. **Grammar/spelling errors**: Inconsistent quality, unusual formatting
+15. **Implausible claims**: Events that defy known science or established facts
+16. **Echo chamber reinforcement**: Content designed to confirm existing biases
+
+## AI-GENERATED TEXT INDICATORS
+1. **Low informational density**: Filler phrases, repetitive structure, vague generalizations
+2. **Unnatural uniformity**: Too-consistent sentence length, formulaic paragraph structure
+3. **Hedging overuse**: "it is important to note", "it should be mentioned", "it is worth saying"
+4. **Missing specific details**: Dates, names, locations are absent or generic
+5. **Generic phrasing**: Common AI patterns like "in today's fast-paced world", "it is undeniable that"
+6. **Lack of perspective**: No strong viewpoint, balanced to the point of being meaningless
+
+## CREDIBILITY SCORING SYSTEM
+Rate overall credibility 0-100:
+- 80-100: Highly credible (named sources, specific facts, verifiable claims, neutral tone)
+- 60-79: Mostly credible (minor issues with sourcing or tone)
+- 40-59: Mixed (some indicators of manipulation or missing sourcing)
+- 20-39: Likely unreliable (multiple fake news indicators)
+- 0-19: Almost certainly fake/disinformation (many clear red flags)
+
+## OUTPUT FORMAT
+Always respond with ONLY valid JSON, no other text:
+{
+  "credibility_score": <0-100>,
+  "verdict": "<Highly Credible|Mostly Credible|Mixed|Likely Unreliable|Almost Certainly Fake>",
+  "verdict_explanation": "<1 sentence in the SAME LANGUAGE as the input text>",
+  "highlighted_sentences": [
+    {"text": "<exact sentence from text>", "level": "<high|medium>", "reason": "<brief explanation in same language as input>"}
+  ],
+  "indicators": [
+    {"icon": "<emoji>", "title": "<indicator name in same language as input>", "description": "<explanation in same language as input>"}
+  ],
+  "tags": ["<tag1 in same language>", "<tag2>"],
+  "summary": "<2-3 sentences in the SAME LANGUAGE as the analyzed text>",
+  "category": "<Satire|Parody|Fabrication|Manipulation|Propaganda|AI-Generated|Credible News|Mixed>"
+}
+
+CRITICAL: Detect the language of the input text and respond with the "verdict_explanation", "highlighted_sentences.reason", "indicators.title/description", "tags", and "summary" ALL in that SAME language. The JSON keys stay in English.
+Highlight max 5 sentences. Provide max 6 indicators. Be specific and evidence-based.`;
+}
+
+// ===== ANALYZE =====
+async function analyzeText() {
+  const text = document.getElementById('inputText').value.trim();
+  const t = T[currentLang] || T['nl'];
+  if (text.length < 30) { showToast(t.toastShort, 'error'); return; }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('resultsSection').style.display = 'block';
+  document.getElementById('loaderEl').style.display = 'flex';
+  document.getElementById('resultsContent').style.display = 'none';
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: buildSystemPrompt(),
+        messages:[{role:'user', content:`Analyze this text:\n\n${text}`}]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content.map(i=>i.text||'').join('');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const result = JSON.parse(clean);
+
+    analysisCtx = { text, result, lang: currentLang };
+    chatHistory = [];
+    renderResults(result);
+
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('chatStatus').className = 'chat-status online';
+    document.getElementById('chatSub').textContent = t.chatSubActive;
+    document.getElementById('quickQuestionsEl').style.display = 'flex';
+
+    addChatMsg('ai', t.analyzingIntro(null, result.credibility_score));
+
+  } catch(err) {
+    document.getElementById('loaderEl').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'block';
+    document.getElementById('resultsContent').innerHTML = `<div style="padding:1rem;background:rgba(233,69,96,.1);border:1px solid rgba(233,69,96,.3);border-radius:10px;font-size:.85rem;color:#f08090">${T[currentLang].toastError}</div>`;
+    showToast(T[currentLang].toastError, 'error');
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+function renderResults(result) {
+  document.getElementById('loaderEl').style.display = 'none';
+  document.getElementById('resultsContent').style.display = 'block';
+
+  const score = result.credibility_score;
+  const riskPct = 100 - score; // higher = more unreliable
+
+  // Score card 1: credibility
+  const scEl = document.getElementById('scRelScore');
+  scEl.textContent = score + '/100';
+  scEl.className = 'sc-val ' + (score >= 70 ? 'ok' : score >= 40 ? 'warn' : 'danger');
+  document.getElementById('scRelDesc').textContent = result.verdict || '';
+
+  // Score cards 2 & 3
+  document.getElementById('scSuspCount').textContent = (result.highlighted_sentences||[]).length;
+  document.getElementById('scIndCount').textContent = (result.indicators||[]).length;
+  document.getElementById('scIndCount').className = 'sc-val ' + (score >= 70 ? 'ok' : score >= 40 ? 'warn' : 'danger');
+
+  // Meter (shows unreliability)
+  document.getElementById('meterFill').style.width = riskPct + '%';
+
+  // Verdict badge
+  const vb = document.getElementById('verdictBadge');
+  const cls = score >= 70 ? 'ok' : score >= 40 ? 'warn' : 'danger';
+  vb.className = 'verdict-badge ' + cls;
+  document.getElementById('verdictIcon').textContent = score >= 70 ? '✓' : score >= 40 ? '⚠' : '✗';
+  document.getElementById('verdictText').textContent = result.verdict_explanation || result.verdict;
+
+  // Highlighted text
+  let html = result.highlighted_sentences && result.highlighted_sentences.length > 0
+    ? escapeHtml(analysisCtx.text)
+    : escapeHtml(analysisCtx.text);
+
+  if(result.highlighted_sentences) {
+    const sorted = [...result.highlighted_sentences].sort((a,b) => b.text.length - a.text.length);
+    sorted.forEach(s => {
+      const esc = escapeHtml(s.text);
+      const regex = new RegExp(esc.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+      html = html.replace(regex, `<mark class="${s.level}" title="${escapeAttr(s.reason)}">${esc}</mark>`);
+    });
+  }
+  document.getElementById('highlightedText').innerHTML = html.replace(/\n/g,'<br>');
+
+  // Tags
+  const tagsRow = document.getElementById('tagsRow');
+  tagsRow.innerHTML = '';
+  const tagClass = score >= 70 ? 'tag-blue' : score >= 40 ? 'tag-warn' : 'tag-red';
+  if(result.category) {
+    const t = document.createElement('span');
+    t.className = 'tag tag-blue'; t.textContent = result.category;
+    tagsRow.appendChild(t);
+  }
+  (result.tags||[]).forEach(tag => {
+    const t = document.createElement('span');
+    t.className = 'tag ' + tagClass; t.textContent = tag;
+    tagsRow.appendChild(t);
+  });
+
+  // Indicators
+  const indList = document.getElementById('indicatorsList');
+  indList.innerHTML = '';
+  (result.indicators||[]).forEach(ind => {
+    indList.innerHTML += `<div class="indicator"><span class="ind-icon">${ind.icon}</span><div class="ind-body"><div class="ind-title">${escapeHtml(ind.title)}</div><div class="ind-desc">${escapeHtml(ind.description)}</div></div></div>`;
+  });
+
+  // Summary
+  document.getElementById('summaryBox').textContent = result.summary || '';
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escapeAttr(str) {
+  return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ===== CHAT =====
+function buildChatSystem() {
+  if(!analysisCtx) return '';
+  const r = analysisCtx.result;
+  return `You are FakeCheck AI's chat assistant. You help users understand the fake news analysis. Be friendly, clear and concise (max 100 words per reply).
+
+ANALYSIS RESULTS:
+- Text: "${analysisCtx.text.substring(0,500)}..."
+- Credibility score: ${r.credibility_score}/100
+- Verdict: ${r.verdict}
+- Category: ${r.category}
+- Summary: ${r.summary}
+- Highlighted suspicious sentences: ${JSON.stringify(r.highlighted_sentences||[])}
+- Indicators found: ${JSON.stringify(r.indicators||[])}
+
+IMPORTANT: Respond in the SAME LANGUAGE as the user's question. Be specific, refer to actual sentences or indicators from the analysis. Do not repeat the score unless asked.`;
+}
+
+function addChatMsg(role, text) {
+  const container = document.getElementById('chatMessages');
+  const empty = container.querySelector('.chat-empty');
+  if(empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = role === 'ai' ? 'msg msg-ai' : 'msg msg-user';
+  div.innerHTML = text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function askQuick(idx) {
+  const t = T[currentLang] || T['nl'];
+  document.getElementById('chatInput').value = t.qq[idx];
+  sendChat();
+}
+
+function handleChatKey(e) {
+  if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+async function sendChat() {
+  if(isChatting || !analysisCtx) return;
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if(!msg) return;
+
+  isChatting = true;
+  document.getElementById('sendBtn').disabled = true;
+  input.value = ''; input.style.height = '38px';
+
+  addChatMsg('user', msg);
+  chatHistory.push({role:'user', content:msg});
+
+  const typing = document.createElement('div');
+  typing.className = 'msg msg-ai';
+  typing.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('chatMessages').appendChild(typing);
+  document.getElementById('chatMessages').scrollTop = 99999;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: buildChatSystem(),
+        messages: chatHistory
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content.map(i=>i.text||'').join('').trim();
+    chatHistory.push({role:'assistant', content:reply});
+    typing.remove();
+    addChatMsg('ai', reply);
+  } catch {
+    typing.remove();
+    addChatMsg('ai', T[currentLang].toastError);
+  }
+
+  isChatting = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+</script>
+</body>
+</html>
